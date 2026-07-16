@@ -1,11 +1,9 @@
 import sqlite3
 
 conn = sqlite3.connect("nifty100.db")
-cursor = conn.cursor()
+cur = conn.cursor()
 
-cursor.execute("PRAGMA table_info(stock_prices);")
-
-for row in cursor.fetchall():
-    print(row[1])
+cur.execute("SELECT COUNT(*) FROM financial_ratios")
+print(cur.fetchone()[0])
 
 conn.close()

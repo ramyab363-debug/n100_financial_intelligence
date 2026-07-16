@@ -2,3 +2,11 @@ venv/
 __pycache__/
 *.pyc
 .env
+# Database
+*.db
+
+# Data files
+Data/raw/*.xlsx
+
+# Outputs (optional - keep reports if needed)
+output/*.csv
