@@ -1,9 +1,13 @@
 import sqlite3
+import pandas as pd
 
 conn = sqlite3.connect("nifty100.db")
-cur = conn.cursor()
 
-cur.execute("SELECT COUNT(*) FROM financial_ratios")
-print(cur.fetchone()[0])
+df = pd.read_sql(
+    "SELECT * FROM peer_percentiles LIMIT 5",
+    conn
+)
+
+print(df)
 
 conn.close()
