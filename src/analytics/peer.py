@@ -38,6 +38,7 @@ def load_peer_dataset():
     """
 
     df = pd.read_sql(query, conn)
+    df["peer_group_name"] = df["peer_group_name"].fillna("No Peer Group")
 
     conn.close()
 
@@ -109,3 +110,4 @@ if __name__ == "__main__":
     print()
 
     print(df.columns.tolist())
+    print(df[["company_name", "peer_group_name"]].head())
