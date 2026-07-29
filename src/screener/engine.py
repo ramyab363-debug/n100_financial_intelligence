@@ -62,17 +62,19 @@ def load_dataset():
 
     LEFT JOIN profitandloss pnl
         ON fr.company_id = pnl.company_id
-       AND fr.year = pnl.year
+        AND fr.year = pnl.year
 
 
     LEFT JOIN analysis a
         ON fr.company_id = a.company_id
-
+    
     """
 
 
     df = pd.read_sql(query, conn)
     print("\nANALYSIS CHECK")
+    print(type(df["pe_ratio"].iloc[0]))
+    print(type(df["market_cap_crore"].iloc[0]))
     print(df[
    [
 "company_name",
@@ -86,32 +88,34 @@ def load_dataset():
     # Convert numeric columns
 
     numeric_columns = [
-
-        "market_cap_crore",
-        "pe_ratio",
-        "pb_ratio",
-        "dividend_yield_pct",
-        "compounded_sales_growth",
-        "compounded_profit_growth"
-
+       "market_cap_crore",
+       "pe_ratio",
+       "pb_ratio",
+       "dividend_yield_pct",
+       "compounded_sales_growth",
+       "compounded_profit_growth"
     ]
-
 
     for col in numeric_columns:
 
-        df[col] = (
-            df[col]
-            .astype(str)
-            .str.replace(",", "", regex=False)
-            .str.replace("%", "", regex=False)
-        )
+    # extract only the number
+      df[col] = (
+        df[col]
+        .astype(str)
+        .str.extract(r"(-?\d+\.?\d*)", expand=False)
+    )
 
+    # convert to numeric
+      df[col] = pd.to_numeric(
+        df[col],
+        errors="coerce"
+    )
 
-        df[col] = pd.to_numeric(
-            df[col],
-            errors="coerce"
-        )
+    # force float dtype
+      df[col] = df[col].astype(float)
 
+    print("\nCOLUMN DTYPES")
+    print(df[numeric_columns].dtypes)
 
     # Keep latest year
 
@@ -121,6 +125,17 @@ def load_dataset():
         .tail(1)
         .reset_index(drop=True)
     )
+
+    print("\nAFTER GROUPING")
+    print(
+    df[
+        [
+            "company_name",
+            "compounded_sales_growth",
+            "compounded_profit_growth"
+        ]
+    ].head(20)
+)
 
 
     print("\nMissing Values Check:")
@@ -152,162 +167,84 @@ def apply_filters(df, filters):
 
     result = df.copy()
 
-
     mapping = {
-
         "roe_min": ("return_on_equity_pct", ">="),
-
         "de_max": ("debt_to_equity", "<="),
-
         "fcf_min": ("free_cash_flow_cr", ">="),
-
         "opm_min": ("operating_profit_margin_pct", ">="),
-
         "market_cap_min": ("market_cap_crore", ">="),
-
         "sales_min": ("sales", ">="),
-
         "pe_max": ("pe_ratio", "<="),
-
         "pb_max": ("pb_ratio", "<="),
-
         "dividend_yield_min": ("dividend_yield_pct", ">="),
-
-        "dividend_payout_max": (
-            "dividend_payout_ratio_pct",
-            "<="
-        ),
-
-        "asset_turnover_min": (
-            "asset_turnover",
-            ">="
-        ),
-
-        "icr_min": (
-            "interest_coverage",
-            ">="
-        ),
-
-        "revenue_cagr_5yr_min": (
-            "compounded_sales_growth",
-            ">="
-        ),
-
-        "pat_cagr_5yr_min": (
-            "compounded_profit_growth",
-            ">="
-        ),
-
-        "net_profit_min": (
-            "net_profit",
-            ">="
-        )
-
+        "dividend_payout_max": ("dividend_payout_ratio_pct", "<="),
+        "asset_turnover_min": ("asset_turnover", ">="),
+        "icr_min": ("interest_coverage", ">="),
+        "revenue_cagr_5yr_min": ("compounded_sales_growth", ">="),
+        "revenue_cagr_3yr_min": ("compounded_sales_growth", ">="),
+        "pat_cagr_5yr_min": ("compounded_profit_growth", ">="),
+        "net_profit_min": ("net_profit", ">="),
     }
-
 
     for key, value in filters.items():
 
-
-        # Financial sector skip D/E
+        print(f"\nApplying filter: {key} = {value}")
+        print("Before:", len(result))
 
         if key == "de_max":
-
             result = result[
                 (result["broad_sector"] == "Financials")
                 |
                 (result["debt_to_equity"] <= value)
             ]
 
+            print("After:", len(result))
             continue
 
-
-
-        # Debt free companies pass ICR
-
         if key == "icr_min":
-
             result = result[
                 result["interest_coverage"].isna()
                 |
                 (result["interest_coverage"] >= value)
             ]
 
+            print("After:", len(result))
             continue
-
-
 
         if key not in mapping:
             continue
 
-
-
         column, operator = mapping[key]
-
 
         if column not in result.columns:
             continue
 
-
-
         if operator == ">=":
-
-            result = result[
-                result[column] >= value
-            ]
-
+            result = result[result[column] >= value]
         else:
+            result = result[result[column] <= value]
 
-            result = result[
-                result[column] <= value
-            ]
-
+        print("After:", len(result))
 
     return result
-
-
-
 
 def run_preset(df, config, preset_name):
 
+    result = apply_filters(df, config[preset_name])
 
-    result = apply_filters(
-        df,
-        config[preset_name]
-    )
-
-
-    print(
-        f"\n===== {preset_name.upper()} ====="
-    )
-
-    print(
-        "Companies:",
-        len(result)
-    )
-
+    print(f"\n===== {preset_name.upper()} =====")
+    print("Final Companies:", len(result))
 
     if not result.empty:
-
-        print(
-
-            result[
-
-                [
-                    "company_name",
-                    "return_on_equity_pct",
-                    "debt_to_equity",
-                    "composite_quality_score"
-                ]
-
-            ].head()
-
-        )
-
+        print(result[[
+            "company_name",
+            "pe_ratio",
+            "pb_ratio",
+            "debt_to_equity",
+            "dividend_yield_pct"
+        ]])
 
     return result
-
-
 
 
 
