@@ -1,11 +1,11 @@
 import pytest
 
-from src.etl.normalizer import normalize_year, normalize_ticker
-
+from src.etl.normalizer import normalize_ticker, normalize_year
 
 # ---------------------------
 # normalize_year tests (20)
 # ---------------------------
+
 
 @pytest.mark.parametrize(
     "input_year, expected",
@@ -36,10 +36,10 @@ def test_normalize_year(input_year, expected):
     assert normalize_year(input_year) == expected
 
 
-
 # ---------------------------
 # normalize_ticker tests (15)
 # ---------------------------
+
 
 @pytest.mark.parametrize(
     "input_ticker, expected",

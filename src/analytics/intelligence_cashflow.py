@@ -1,6 +1,7 @@
 import sqlite3
-import pandas as pd
 from pathlib import Path
+
+import pandas as pd
 
 BASE_DIR = Path(__file__).resolve().parents[2]
 DB_PATH = BASE_DIR / "nifty100.db"
@@ -60,7 +61,7 @@ def main():
         "sales",
         "operating_profit",
         "net_profit",
-        "borrowings"
+        "borrowings",
     ]
 
     for col in numeric_cols:
@@ -79,8 +80,11 @@ def main():
         # CFO Quality
         # ---------------------------------
 
-        ratio = latest["operating_activity"] / latest["net_profit"] \
-            if pd.notna(latest["net_profit"]) and latest["net_profit"] != 0 else None
+        ratio = (
+            latest["operating_activity"] / latest["net_profit"]
+            if pd.notna(latest["net_profit"]) and latest["net_profit"] != 0
+            else None
+        )
 
         if ratio is None:
             label = "N/A"
@@ -118,10 +122,7 @@ def main():
         fcf = latest["operating_activity"] + latest["investing_activity"]
 
         if pd.notna(latest["operating_activity"]) and latest["operating_activity"] != 0:
-            fcf_conversion = round(
-                (fcf / latest["operating_activity"]) * 100,
-                2
-            )
+            fcf_conversion = round((fcf / latest["operating_activity"]) * 100, 2)
         else:
             fcf_conversion = None
 
@@ -130,9 +131,7 @@ def main():
         # ---------------------------------
 
         distress_flag = (
-            latest["operating_activity"] < 0
-            and
-            latest["financing_activity"] > 0
+            latest["operating_activity"] < 0 and latest["financing_activity"] > 0
         )
 
         # ---------------------------------
@@ -144,15 +143,18 @@ def main():
         if len(grp) >= 2:
             deleveraging = (
                 latest["financing_activity"] < 0
-                and
-                latest["borrowings"] < grp.iloc[-2]["borrowings"]
+                and latest["borrowings"] < grp.iloc[-2]["borrowings"]
             )
 
         # ---------------------------------
         # Capital Allocation
         # ---------------------------------
 
-        if latest["operating_activity"] >= 0 and latest["investing_activity"] < 0 and latest["financing_activity"] < 0:
+        if (
+            latest["operating_activity"] >= 0
+            and latest["investing_activity"] < 0
+            and latest["financing_activity"] < 0
+        ):
             allocation = "Reinvestor"
 
         elif latest["operating_activity"] < 0 and latest["financing_activity"] > 0:
@@ -164,54 +166,37 @@ def main():
         else:
             allocation = "Mixed"
 
-        results.append({
-
-            "company_id": company,
-
-            "sector": latest["broad_sector"],
-
-            "cfo_quality_score": round(ratio, 2) if ratio is not None else None,
-
-            "cfo_quality_label": label,
-
-            "capex_intensity_pct": round(capex_pct, 2) if capex_pct is not None else None,
-
-            "capex_label": capex_label,
-
-            "fcf_cagr_5yr": None,
-
-            "fcf_conversion_pct": fcf_conversion,
-
-            "distress_flag": distress_flag,
-
-            "deleveraging_flag": deleveraging,
-
-            "capital_allocation_label": allocation
-
-        })
+        results.append(
+            {
+                "company_id": company,
+                "sector": latest["broad_sector"],
+                "cfo_quality_score": round(ratio, 2) if ratio is not None else None,
+                "cfo_quality_label": label,
+                "capex_intensity_pct": (
+                    round(capex_pct, 2) if capex_pct is not None else None
+                ),
+                "capex_label": capex_label,
+                "fcf_cagr_5yr": None,
+                "fcf_conversion_pct": fcf_conversion,
+                "distress_flag": distress_flag,
+                "deleveraging_flag": deleveraging,
+                "capital_allocation_label": allocation,
+            }
+        )
 
         if distress_flag:
-            distress.append({
+            distress.append(
+                {
+                    "company_id": company,
+                    "CFO": latest["operating_activity"],
+                    "CFF": latest["financing_activity"],
+                    "latest_net_profit": latest["net_profit"],
+                }
+            )
 
-                "company_id": company,
+    pd.DataFrame(results).to_excel(OUTPUT / "cashflow_intelligence.xlsx", index=False)
 
-                "CFO": latest["operating_activity"],
-
-                "CFF": latest["financing_activity"],
-
-                "latest_net_profit": latest["net_profit"]
-
-            })
-
-    pd.DataFrame(results).to_excel(
-        OUTPUT / "cashflow_intelligence.xlsx",
-        index=False
-    )
-
-    pd.DataFrame(distress).to_csv(
-        OUTPUT / "distress_alerts.csv",
-        index=False
-    )
+    pd.DataFrame(distress).to_csv(OUTPUT / "distress_alerts.csv", index=False)
 
     print("✅ cashflow_intelligence.xlsx generated")
     print("✅ distress_alerts.csv generated")

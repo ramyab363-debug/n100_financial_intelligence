@@ -51,7 +51,7 @@ def revenue_chart(company_id):
 
     df = load_company_history(company_id)
 
-    plt.figure(figsize=(6,3))
+    plt.figure(figsize=(6, 3))
 
     plt.bar(df["year"], df["sales"])
 
@@ -74,7 +74,7 @@ def profit_chart(company_id):
 
     df = load_company_history(company_id)
 
-    plt.figure(figsize=(6,3))
+    plt.figure(figsize=(6, 3))
 
     plt.bar(df["year"], df["net_profit"])
 
@@ -97,21 +97,11 @@ def roe_roce_chart(company_id):
 
     df = load_company_history(company_id)
 
-    plt.figure(figsize=(6,3))
+    plt.figure(figsize=(6, 3))
 
-    plt.plot(
-        df["year"],
-        df["return_on_equity_pct"],
-        marker="o",
-        label="ROE"
-    )
+    plt.plot(df["year"], df["return_on_equity_pct"], marker="o", label="ROE")
 
-    plt.plot(
-        df["year"],
-        df["roce_percentage"],
-        marker="o",
-        label="ROCE"
-    )
+    plt.plot(df["year"], df["roce_percentage"], marker="o", label="ROCE")
 
     plt.legend()
 

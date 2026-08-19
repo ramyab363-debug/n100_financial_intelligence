@@ -1,17 +1,16 @@
-import pytest
 from src.analytics.ratios import (
-    net_profit_margin,
-    operating_profit_margin,
-    return_on_equity,
-    return_on_capital_employed,
-    return_on_assets,
-    debt_to_equity,
-    interest_coverage,
-    net_debt,
     asset_turnover,
+    debt_to_equity,
     high_leverage_flag,
     icr_label,
     icr_warning,
+    interest_coverage,
+    net_debt,
+    net_profit_margin,
+    operating_profit_margin,
+    return_on_assets,
+    return_on_capital_employed,
+    return_on_equity,
 )
 
 
@@ -62,8 +61,9 @@ def test_net_debt():
 def test_asset_turnover():
     assert asset_turnover(1000, 500) == 2.00
 
-    def test_high_leverage_flag():
-     assert high_leverage_flag(6.2, "Technology") is True
+
+def test_high_leverage_flag():
+    assert high_leverage_flag(6.2, "Technology") is True
 
 
 def test_high_leverage_financials():

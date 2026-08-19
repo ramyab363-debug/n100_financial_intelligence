@@ -1,12 +1,11 @@
 import sqlite3
+
 import pandas as pd
 import yaml
-
-from src.screener.scoring import calculate_composite_score
-
 from openpyxl import load_workbook
 from openpyxl.styles import PatternFill
 
+from src.screener.scoring import calculate_composite_score
 
 DB_PATH = "nifty100.db"
 
@@ -15,7 +14,6 @@ def load_config(path="config/screener_config.yaml"):
 
     with open(path, "r") as f:
         return yaml.safe_load(f)
-
 
 
 def load_dataset():
@@ -70,73 +68,52 @@ def load_dataset():
     
     """
 
-
     df = pd.read_sql(query, conn)
     print("\nANALYSIS CHECK")
     print(type(df["pe_ratio"].iloc[0]))
     print(type(df["market_cap_crore"].iloc[0]))
-    print(df[
-   [
-"company_name",
-"compounded_sales_growth",
-"compounded_profit_growth"
-]
-].head(20))
+    print(
+        df[
+            ["company_name", "compounded_sales_growth", "compounded_profit_growth"]
+        ].head(20)
+    )
     conn.close()
-
 
     # Convert numeric columns
 
     numeric_columns = [
-       "market_cap_crore",
-       "pe_ratio",
-       "pb_ratio",
-       "dividend_yield_pct",
-       "compounded_sales_growth",
-       "compounded_profit_growth"
+        "market_cap_crore",
+        "pe_ratio",
+        "pb_ratio",
+        "dividend_yield_pct",
+        "compounded_sales_growth",
+        "compounded_profit_growth",
     ]
 
     for col in numeric_columns:
 
-    # extract only the number
-      df[col] = (
-        df[col]
-        .astype(str)
-        .str.extract(r"(-?\d+\.?\d*)", expand=False)
-    )
+        # extract only the number
+        df[col] = df[col].astype(str).str.extract(r"(-?\d+\.?\d*)", expand=False)
 
-    # convert to numeric
-      df[col] = pd.to_numeric(
-        df[col],
-        errors="coerce"
-    )
+        # convert to numeric
+        df[col] = pd.to_numeric(df[col], errors="coerce")
 
-    # force float dtype
-      df[col] = df[col].astype(float)
+        # force float dtype
+        df[col] = df[col].astype(float)
 
     print("\nCOLUMN DTYPES")
     print(df[numeric_columns].dtypes)
 
     # Keep latest year
 
-    df = (
-        df.sort_values("year")
-        .groupby("company_id")
-        .tail(1)
-        .reset_index(drop=True)
-    )
+    df = df.sort_values("year").groupby("company_id").tail(1).reset_index(drop=True)
 
     print("\nAFTER GROUPING")
     print(
-    df[
-        [
-            "company_name",
-            "compounded_sales_growth",
-            "compounded_profit_growth"
-        ]
-    ].head(20)
-)
-
+        df[
+            ["company_name", "compounded_sales_growth", "compounded_profit_growth"]
+        ].head(20)
+    )
 
     print("\nMissing Values Check:")
 
@@ -149,18 +126,16 @@ def load_dataset():
                 "compounded_sales_growth",
                 "pe_ratio",
                 "pb_ratio",
-                "dividend_yield_pct"
+                "dividend_yield_pct",
             ]
-        ].isna().sum()
+        ]
+        .isna()
+        .sum()
     )
-
 
     df = calculate_composite_score(df)
 
-
     return df
-
-
 
 
 def apply_filters(df, filters):
@@ -194,8 +169,7 @@ def apply_filters(df, filters):
         if key == "de_max":
             result = result[
                 (result["broad_sector"] == "Financials")
-                |
-                (result["debt_to_equity"] <= value)
+                | (result["debt_to_equity"] <= value)
             ]
 
             print("After:", len(result))
@@ -204,8 +178,7 @@ def apply_filters(df, filters):
         if key == "icr_min":
             result = result[
                 result["interest_coverage"].isna()
-                |
-                (result["interest_coverage"] >= value)
+                | (result["interest_coverage"] >= value)
             ]
 
             print("After:", len(result))
@@ -228,6 +201,7 @@ def apply_filters(df, filters):
 
     return result
 
+
 def run_preset(df, config, preset_name):
 
     result = apply_filters(df, config[preset_name])
@@ -236,88 +210,50 @@ def run_preset(df, config, preset_name):
     print("Final Companies:", len(result))
 
     if not result.empty:
-        print(result[[
-            "company_name",
-            "pe_ratio",
-            "pb_ratio",
-            "debt_to_equity",
-            "dividend_yield_pct"
-        ]])
+        print(
+            result[
+                [
+                    "company_name",
+                    "pe_ratio",
+                    "pb_ratio",
+                    "debt_to_equity",
+                    "dividend_yield_pct",
+                ]
+            ]
+        )
 
     return result
 
 
-
 def export_to_excel(results):
-
 
     output_file = "output/screener_output.xlsx"
 
-
-    with pd.ExcelWriter(
-        output_file,
-        engine="openpyxl"
-    ) as writer:
-
+    with pd.ExcelWriter(output_file, engine="openpyxl") as writer:
 
         for preset, df in results.items():
 
+            df = df.sort_values("composite_quality_score", ascending=False)
 
-            df = df.sort_values(
-                "composite_quality_score",
-                ascending=False
-            )
-
-
-            df.to_excel(
-
-                writer,
-
-                sheet_name=preset[:31],
-
-                index=False
-
-            )
-
-
+            df.to_excel(writer, sheet_name=preset[:31], index=False)
 
     wb = load_workbook(output_file)
 
-
-
     header_fill = PatternFill(
-
-        start_color="4F81BD",
-
-        end_color="4F81BD",
-
-        fill_type="solid"
-
+        start_color="4F81BD", end_color="4F81BD", fill_type="solid"
     )
-
 
     for ws in wb:
 
-
         ws.freeze_panes = "A2"
-
 
         for cell in ws[1]:
 
             cell.fill = header_fill
 
-
-
     wb.save(output_file)
 
-
-    print(
-        "\nExcel exported ->",
-        output_file
-    )
-
-
-
+    print("\nExcel exported ->", output_file)
 
 
 if __name__ == "__main__":
@@ -326,8 +262,7 @@ if __name__ == "__main__":
 
     config = load_config()
 
-    df = load_dataset()   # <-- df is created here
-
+    df = load_dataset()  # <-- df is created here
 
     print("\nDEBUG DATA:")
     print(
@@ -341,17 +276,12 @@ if __name__ == "__main__":
                 "compounded_profit_growth",
                 "pe_ratio",
                 "pb_ratio",
-                "dividend_yield_pct"
+                "dividend_yield_pct",
             ]
         ].head(20)
     )
 
-
-    print(
-        "Total Companies:",
-        df["company_id"].nunique()
-    )
-
+    print("Total Companies:", df["company_id"].nunique())
 
     presets = [
         "quality_compounder",
@@ -359,19 +289,13 @@ if __name__ == "__main__":
         "growth_accelerator",
         "dividend_champion",
         "debt_free_bluechip",
-        "turnaround_watch"
+        "turnaround_watch",
     ]
-
 
     results = {}
 
     for preset in presets:
-        results[preset] = run_preset(
-            df,
-            config,
-            preset
-        )
-
+        results[preset] = run_preset(df, config, preset)
 
     export_to_excel(results)
 

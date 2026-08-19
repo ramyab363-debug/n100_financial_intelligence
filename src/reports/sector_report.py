@@ -1,22 +1,19 @@
-import sqlite3
 import re
+import sqlite3
 from pathlib import Path
 
 import pandas as pd
-
 from reportlab.lib import colors
+from reportlab.lib.enums import TA_CENTER
 from reportlab.lib.pagesizes import A4, landscape
-from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
-from reportlab.lib.enums import TA_CENTER, TA_LEFT
+from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
 from reportlab.platypus import (
-    SimpleDocTemplate,
     Paragraph,
+    SimpleDocTemplate,
     Spacer,
     Table,
     TableStyle,
-    PageBreak,
 )
-
 
 # ============================================================
 # PATHS
@@ -33,6 +30,7 @@ REPORT_DIR.mkdir(parents=True, exist_ok=True)
 # ============================================================
 # HELPERS
 # ============================================================
+
 
 def safe_filename(name):
     """
@@ -74,6 +72,7 @@ def fmt_currency(value):
 # ============================================================
 # LOAD DATA
 # ============================================================
+
 
 def load_data():
 
@@ -137,18 +136,11 @@ def load_data():
 
     if not ratio_df.empty:
 
-        ratio_df = ratio_df.sort_values(
-            ["company_id", "year"]
-        )
+        ratio_df = ratio_df.sort_values(["company_id", "year"])
 
-        ratio_df = (
-            ratio_df
-            .drop_duplicates(
-                subset="company_id",
-                keep="last"
-            )
-            .reset_index(drop=True)
-        )
+        ratio_df = ratio_df.drop_duplicates(
+            subset="company_id", keep="last"
+        ).reset_index(drop=True)
 
     # --------------------------------------------------------
     # Latest P&L per company
@@ -156,17 +148,10 @@ def load_data():
 
     if not pnl_df.empty:
 
-        pnl_df = pnl_df.sort_values(
-            ["company_id", "year"]
-        )
+        pnl_df = pnl_df.sort_values(["company_id", "year"])
 
-        pnl_df = (
-            pnl_df
-            .drop_duplicates(
-                subset="company_id",
-                keep="last"
-            )
-            .reset_index(drop=True)
+        pnl_df = pnl_df.drop_duplicates(subset="company_id", keep="last").reset_index(
+            drop=True
         )
 
     # --------------------------------------------------------
@@ -202,12 +187,8 @@ def load_data():
     # --------------------------------------------------------
 
     df = (
-        df
-        .sort_values("company_id")
-        .drop_duplicates(
-            subset="company_id",
-            keep="last"
-        )
+        df.sort_values("company_id")
+        .drop_duplicates(subset="company_id", keep="last")
         .reset_index(drop=True)
     )
 
@@ -217,6 +198,7 @@ def load_data():
 # ============================================================
 # STYLES
 # ============================================================
+
 
 def get_styles():
 
@@ -271,27 +253,18 @@ def get_styles():
 # SECTOR SUMMARY
 # ============================================================
 
+
 def create_summary_table(sector_df, styles):
 
-    median_roe = sector_df[
-        "return_on_equity_pct"
-    ].median()
+    median_roe = sector_df["return_on_equity_pct"].median()
 
-    median_roce = sector_df[
-        "roce_percentage"
-    ].median()
+    median_roce = sector_df["roce_percentage"].median()
 
-    median_de = sector_df[
-        "debt_to_equity"
-    ].median()
+    median_de = sector_df["debt_to_equity"].median()
 
-    median_sales = sector_df[
-        "sales"
-    ].median()
+    median_sales = sector_df["sales"].median()
 
-    median_profit = sector_df[
-        "net_profit"
-    ].median()
+    median_profit = sector_df["net_profit"].median()
 
     summary_data = [
         [
@@ -304,27 +277,15 @@ def create_summary_table(sector_df, styles):
         ],
         [
             "Median ROE",
-            (
-                "N/A"
-                if pd.isna(median_roe)
-                else f"{median_roe:.2f}%"
-            ),
+            ("N/A" if pd.isna(median_roe) else f"{median_roe:.2f}%"),
         ],
         [
             "Median ROCE",
-            (
-                "N/A"
-                if pd.isna(median_roce)
-                else f"{median_roce:.2f}%"
-            ),
+            ("N/A" if pd.isna(median_roce) else f"{median_roce:.2f}%"),
         ],
         [
             "Median Debt / Equity",
-            (
-                "N/A"
-                if pd.isna(median_de)
-                else f"{median_de:.2f}"
-            ),
+            ("N/A" if pd.isna(median_de) else f"{median_de:.2f}"),
         ],
         [
             "Median Sales",
@@ -422,6 +383,7 @@ def create_summary_table(sector_df, styles):
 # COMPANY TABLE
 # ============================================================
 
+
 def create_company_table(sector_df, styles):
 
     headers = [
@@ -470,9 +432,7 @@ def create_company_table(sector_df, styles):
         )
 
         debt_equity = (
-            "N/A"
-            if pd.isna(row["debt_to_equity"])
-            else f"{row['debt_to_equity']:.2f}"
+            "N/A" if pd.isna(row["debt_to_equity"]) else f"{row['debt_to_equity']:.2f}"
         )
 
         sales = fmt_currency(row["sales"])
@@ -600,14 +560,12 @@ def create_company_table(sector_df, styles):
 # CREATE ONE SECTOR REPORT
 # ============================================================
 
+
 def create_sector_report(sector_name, sector_df):
 
     styles = get_styles()
 
-    filename = (
-        safe_filename(sector_name)
-        + "_report.pdf"
-    )
+    filename = safe_filename(sector_name) + "_report.pdf"
 
     pdf_path = REPORT_DIR / filename
 
@@ -703,6 +661,7 @@ def create_sector_report(sector_name, sector_df):
 # GENERATE ALL SECTOR REPORTS
 # ============================================================
 
+
 def main():
 
     print("\n========================================")
@@ -716,11 +675,7 @@ def main():
         print("No sector data found.")
         return
 
-    sectors = sorted(
-        df["broad_sector"]
-        .dropna()
-        .unique()
-    )
+    sectors = sorted(df["broad_sector"].dropna().unique())
 
     print(f"\nSectors Found : {len(sectors)}")
     print(f"Companies     : {df['company_id'].nunique()}")
@@ -731,17 +686,14 @@ def main():
     for sector in sectors:
 
         print(
-            f"\n[{generated + failed + 1}/{len(sectors)}] "
-            f"{sector} ... ",
+            f"\n[{generated + failed + 1}/{len(sectors)}] " f"{sector} ... ",
             end="",
             flush=True,
         )
 
         try:
 
-            sector_df = df[
-                df["broad_sector"] == sector
-            ].copy()
+            sector_df = df[df["broad_sector"] == sector].copy()
 
             create_sector_report(
                 sector,
@@ -752,19 +704,15 @@ def main():
 
             print("✓")
 
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001
 
             failed += 1
 
             print("✗")
 
-            print(
-                f"Error Type : {type(e).__name__}"
-            )
+            print(f"Error Type : {type(e).__name__}")
 
-            print(
-                f"Error      : {e}"
-            )
+            print(f"Error      : {e}")
 
     # --------------------------------------------------------
     # Final Summary
@@ -777,9 +725,7 @@ def main():
     print(f"Generated : {generated}")
     print(f"Failed    : {failed}")
 
-    print(
-        f"Location  : {REPORT_DIR.resolve()}"
-    )
+    print(f"Location  : {REPORT_DIR.resolve()}")
 
     print("========================================")
 

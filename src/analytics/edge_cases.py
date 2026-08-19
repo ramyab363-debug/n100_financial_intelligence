@@ -1,5 +1,5 @@
-import sqlite3
 import os
+import sqlite3
 
 
 def generate_ratio_edge_cases():
@@ -29,12 +29,11 @@ def generate_ratio_edge_cases():
                 )
 
             if roe is not None and abs(roe) > 80:
-                f.write(
-                    f"{company}: High ROE ({roe}) -> Possible data source issue\n"
-                )
+                f.write(f"{company}: High ROE ({roe}) -> Possible data source issue\n")
 
     conn.close()
     print("ratio_edge_cases.log generated!")
+
 
 if __name__ == "__main__":
     generate_ratio_edge_cases()

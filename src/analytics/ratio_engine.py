@@ -1,17 +1,7 @@
+import os
 import sqlite3
+
 import pandas as pd
-
-from src.analytics.ratios import (
-    net_profit_margin,
-    operating_profit_margin,
-    return_on_equity,
-    debt_to_equity,
-    interest_coverage,
-    asset_turnover,
-)
-
-from src.analytics.cashflow_kpis import free_cash_flow
-
 
 DB_PATH = "nifty100.db"
 
@@ -27,27 +17,17 @@ def load_tables():
 
     return pnl, bs, cf
 
+
 def build_ratio_dataset():
 
     pnl, bs, cf = load_tables()
 
-    df = pnl.merge(
-        bs,
-        on=["company_id", "year"],
-        suffixes=("_pnl", "_bs")
-    )
+    df = pnl.merge(bs, on=["company_id", "year"], suffixes=("_pnl", "_bs"))
 
-    df = df.merge(
-        cf,
-        on=["company_id", "year"],
-        suffixes=("", "_cf")
-    )
+    df = df.merge(cf, on=["company_id", "year"], suffixes=("", "_cf"))
 
     return df
 
-import pandas as pd
-import sqlite3
-import os
 
 
 def generate_capital_allocation_csv():
@@ -70,15 +50,14 @@ def generate_capital_allocation_csv():
         return "+" if x >= 0 else "-"
 
     patterns = {
-        ("+", "-", "-"): "Reinvestor",
-        ("+", "+", "-"): "Liquidating Assets",
-        ("-", "+", "+"): "Distress Signal",
-        ("-", "-", "+"): "Growth Funded by Debt",
         ("+", "+", "+"): "Cash Accumulator",
-        ("-", "-", "-"): "Pre-Revenue",
+        ("+", "+", "-"): "Liquidating Assets",
         ("+", "-", "+"): "Mixed",
         ("+", "-", "-"): "Shareholder Returns",
-    }
+        ("-", "+", "+"): "Distress Signal",
+        ("-", "-", "+"): "Growth Funded by Debt",
+        ("-", "-", "-"): "Pre-Revenue",
+}
 
     labels = []
 
@@ -115,6 +94,7 @@ def generate_capital_allocation_csv():
 
     print("capital_allocation.csv generated!")
 
+
 if __name__ == "__main__":
     build_ratio_dataset()
-    generate_capital_allocation_csv()    
+    generate_capital_allocation_csv()

@@ -1,10 +1,6 @@
 import streamlit as st
 
-from src.screener.engine import (
-    load_dataset,
-    load_config,
-    run_preset
-)
+from src.screener.engine import load_config, load_dataset, run_preset
 
 st.title("🔍 N100 Stock Screener")
 
@@ -21,19 +17,12 @@ presets = {
     "Turnaround Watch": "turnaround_watch",
 }
 
-selected = st.selectbox(
-    "Choose Preset",
-    list(presets.keys())
-)
+selected = st.selectbox("Choose Preset", list(presets.keys()))
 
 st.write("Selected Preset:", presets[selected])
 
 
-result = run_preset(
-    df,
-    config,
-    presets[selected]
-)
+result = run_preset(df, config, presets[selected])
 
 st.write("Companies Found:", len(result))
 
@@ -42,28 +31,16 @@ if result.empty:
     st.stop()
 
 # Sort by score
-result = result.sort_values(
-    "composite_quality_score",
-    ascending=False
-)
+result = result.sort_values("composite_quality_score", ascending=False)
 
 # KPI Cards
 c1, c2, c3 = st.columns(3)
 
-c1.metric(
-    "Companies",
-    len(result)
-)
+c1.metric("Companies", len(result))
 
-c2.metric(
-    "Average ROE",
-    f"{result['return_on_equity_pct'].mean():.2f}%"
-)
+c2.metric("Average ROE", f"{result['return_on_equity_pct'].mean():.2f}%")
 
-c3.metric(
-    "Average Score",
-    f"{result['composite_quality_score'].mean():.2f}"
-)
+c3.metric("Average Score", f"{result['composite_quality_score'].mean():.2f}")
 
 st.divider()
 
@@ -71,13 +48,7 @@ st.divider()
 search = st.text_input("🔎 Search Company")
 
 if search:
-    result = result[
-        result["company_name"].str.contains(
-            search,
-            case=False,
-            na=False
-        )
-    ]
+    result = result[result["company_name"].str.contains(search, case=False, na=False)]
 
 # Columns to display
 display_cols = [
@@ -110,6 +81,4 @@ st.download_button(
 )
 
 if result.empty:
-    st.warning(
-        "No companies match current filters. Try relaxing the criteria."
-    )
+    st.warning("No companies match current filters. Try relaxing the criteria.")

@@ -27,10 +27,7 @@ class DataValidator:
         if not {"company_id", "year"}.issubset(df.columns):
             return pd.DataFrame()
 
-        duplicates = df[df.duplicated(
-            subset=["company_id", "year"],
-            keep=False
-        )]
+        duplicates = df[df.duplicated(subset=["company_id", "year"], keep=False)]
 
         if duplicates.empty:
             print(f"✅ {table}: DQ-02 Passed")

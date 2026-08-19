@@ -3,6 +3,7 @@ def net_profit_margin(net_profit, sales):
         return None
     return round((net_profit / sales) * 100, 2)
 
+
 def operating_profit_margin(operating_profit, sales):
     if operating_profit is None or sales is None or sales == 0:
         return None
@@ -37,6 +38,7 @@ def return_on_capital_employed(operating_profit, equity_capital, reserves, borro
 
     return round((operating_profit / capital) * 100, 2)
 
+
 def return_on_assets(net_profit, total_assets):
     if net_profit is None or total_assets is None:
         return None
@@ -45,6 +47,7 @@ def return_on_assets(net_profit, total_assets):
         return None
 
     return round((net_profit / total_assets) * 100, 2)
+
 
 def debt_to_equity(borrowings, equity_capital, reserves):
     if borrowings is None or equity_capital is None or reserves is None:
@@ -62,11 +65,7 @@ def debt_to_equity(borrowings, equity_capital, reserves):
 
 
 def interest_coverage(operating_profit, other_income, interest):
-    if (
-        operating_profit is None
-        or other_income is None
-        or interest is None
-    ):
+    if operating_profit is None or other_income is None or interest is None:
         return None
 
     if interest == 0:
@@ -74,11 +73,13 @@ def interest_coverage(operating_profit, other_income, interest):
 
     return round((operating_profit + other_income) / interest, 2)
 
+
 def net_debt(borrowings, investments):
     if borrowings is None or investments is None:
         return None
 
     return borrowings - investments
+
 
 def asset_turnover(sales, total_assets):
     if sales is None or total_assets is None:
@@ -88,6 +89,7 @@ def asset_turnover(sales, total_assets):
         return None
 
     return round(sales / total_assets, 2)
+
 
 def high_leverage_flag(de_ratio, sector):
     """
@@ -119,6 +121,7 @@ def icr_warning(icr):
         return False
 
     return icr < 1.5
+
 
 def build_ratio_dataset():
     """

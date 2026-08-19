@@ -1,6 +1,7 @@
 import sqlite3
-import pandas as pd
 from pathlib import Path
+
+import pandas as pd
 
 BASE_DIR = Path(__file__).resolve().parents[2]
 DB_PATH = BASE_DIR / "nifty100.db"
@@ -59,39 +60,22 @@ def main():
 
     df["capital_allocation"] = df.apply(
         lambda x: classify(
-            x["operating_activity"],
-            x["investing_activity"],
-            x["financing_activity"]
+            x["operating_activity"], x["investing_activity"], x["financing_activity"]
         ),
-        axis=1
+        axis=1,
     )
 
     # -----------------------------------
     # Latest Record for Every Company
     # -----------------------------------
 
-    latest_df = (
-        df.sort_values("year")
-          .groupby("company_id")
-          .last()
-          .reset_index()
-    )
+    latest_df = df.sort_values("year").groupby("company_id").last().reset_index()
 
-    summary = (
-        latest_df["capital_allocation"]
-        .value_counts()
-        .reset_index()
-    )
+    summary = latest_df["capital_allocation"].value_counts().reset_index()
 
-    summary.columns = [
-        "Capital Allocation Pattern",
-        "Company Count"
-    ]
+    summary.columns = ["Capital Allocation Pattern", "Company Count"]
 
-    summary.to_csv(
-        OUTPUT / "capital_allocation_summary.csv",
-        index=False
-    )
+    summary.to_csv(OUTPUT / "capital_allocation_summary.csv", index=False)
 
     print("\n========== Distribution Summary ==========\n")
     print(summary)
@@ -112,22 +96,17 @@ def main():
 
         if first_pattern != current_pattern:
 
-            changes.append({
-
-                "company_id": company,
-
-                "previous_pattern": first_pattern,
-
-                "current_pattern": current_pattern
-
-            })
+            changes.append(
+                {
+                    "company_id": company,
+                    "previous_pattern": first_pattern,
+                    "current_pattern": current_pattern,
+                }
+            )
 
     changes_df = pd.DataFrame(changes)
 
-    changes_df.to_csv(
-        OUTPUT / "pattern_changes.csv",
-        index=False
-    )
+    changes_df.to_csv(OUTPUT / "pattern_changes.csv", index=False)
 
     print()
     print(f"Companies Changed Pattern : {len(changes_df)}")

@@ -1,22 +1,15 @@
-import streamlit as st
 import plotly.express as px
+import streamlit as st
 
 from src.dashboard.utils.db import get_capital_data
-
 
 st.title("🌳 Capital Allocation Map")
 
 
-df =get_capital_data()
+df = get_capital_data()
 
 
-df = df.dropna(
-    subset=[
-        "company_name",
-        "market_cap_crore",
-        "return_on_equity_pct"
-    ]
-)
+df = df.dropna(subset=["company_name", "market_cap_crore", "return_on_equity_pct"])
 
 
 def classify(row):
@@ -37,47 +30,29 @@ def classify(row):
         return "Balanced"
 
 
-df["capital_pattern"] = df.apply(
-    classify,
-    axis=1
-)
+df["capital_pattern"] = df.apply(classify, axis=1)
 
 
 fig = px.treemap(
     df,
-    path=[
-        "capital_pattern",
-        "company_name"
-    ],
+    path=["capital_pattern", "company_name"],
     values="market_cap_crore",
-    title="Capital Allocation Patterns"
+    title="Capital Allocation Patterns",
 )
 
 
-st.plotly_chart(
-    fig,
-    use_container_width=True
-)
+st.plotly_chart(fig, use_container_width=True)
 
 
 st.subheader("Companies by Pattern")
 
 
-pattern = st.selectbox(
-    "Select Pattern",
-    df["capital_pattern"].unique()
-)
+pattern = st.selectbox("Select Pattern", df["capital_pattern"].unique())
 
 
 st.dataframe(
-    df[
-        df["capital_pattern"] == pattern
-    ][
-        [
-            "company_name",
-            "capital_pattern",
-            "market_cap_crore"
-        ]
+    df[df["capital_pattern"] == pattern][
+        ["company_name", "capital_pattern", "market_cap_crore"]
     ],
-    use_container_width=True
+    use_container_width=True,
 )

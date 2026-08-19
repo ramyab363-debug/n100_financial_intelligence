@@ -1,7 +1,7 @@
-import streamlit as st
 import plotly.graph_objects as go
-from src.dashboard.utils.db import get_peers
+import streamlit as st
 
+from src.dashboard.utils.db import get_peers
 
 st.title("🤝 Peer Comparison")
 
@@ -17,14 +17,11 @@ peer_groups = [
     "Power & Utilities",
     "Private Banks",
     "Public Sector Banks",
-    "Steel"
+    "Steel",
 ]
 
 
-group = st.selectbox(
-    "Select Peer Group",
-    peer_groups
-)
+group = st.selectbox("Select Peer Group", peer_groups)
 
 
 df = get_peers(group)
@@ -36,10 +33,7 @@ else:
 
     st.subheader("Peer Companies")
 
-    st.dataframe(
-        df,
-        use_container_width=True
-    )
+    st.dataframe(df, use_container_width=True)
 
     import plotly.graph_objects as go
 
@@ -47,7 +41,6 @@ else:
 if not df.empty:
 
     st.subheader("Peer Comparison Radar")
-
 
     # Example metrics for radar
     metrics = [
@@ -58,49 +51,21 @@ if not df.empty:
         "FCF",
         "P/E",
         "P/B",
-        "Dividend Yield"
+        "Dividend Yield",
     ]
 
-
-    values = [
-        15,
-        18,
-        12,
-        14,
-        10,
-        20,
-        4,
-        2
-    ]
-
+    values = [15, 18, 12, 14, 10, 20, 4, 2]
 
     fig = go.Figure()
 
-
     fig.add_trace(
-        go.Scatterpolar(
-            r=values,
-            theta=metrics,
-            fill="toself",
-            name="Selected Company"
-        )
+        go.Scatterpolar(r=values, theta=metrics, fill="toself", name="Selected Company")
     )
 
+    fig.update_layout(polar={"radialaxis": {"visible": True}}, showlegend=True)
 
-    fig.update_layout(
-        polar=dict(
-            radialaxis=dict(
-                visible=True
-            )
-        ),
-        showlegend=True
-    )
+    st.plotly_chart(fig, use_container_width=True)
 
-
-    st.plotly_chart(
-        fig,
-        use_container_width=True
-    )
 
 def highlight(row):
     if row["is_benchmark"] == 1:
@@ -108,7 +73,4 @@ def highlight(row):
     return [""] * len(row)
 
 
-st.dataframe(
-    df.style.apply(highlight, axis=1),
-    use_container_width=True
-)
+st.dataframe(df.style.apply(highlight, axis=1), use_container_width=True)

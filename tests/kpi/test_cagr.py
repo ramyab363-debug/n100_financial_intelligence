@@ -45,6 +45,7 @@ def test_invalid_period():
     assert value is None
     assert flag == "INVALID_PERIOD"
 
+
 def test_insufficient_data():
     value, flag = calculate_cagr_with_data([100, 120], 5)
 
@@ -53,17 +54,13 @@ def test_insufficient_data():
 
 
 def test_five_year_data():
-    value, flag = calculate_cagr_with_data(
-        [100, 120, 140, 160, 180, 200], 5
-    )
+    value, flag = calculate_cagr_with_data([100, 120, 140, 160, 180, 200], 5)
 
     assert flag is None
     assert value > 0
 
 
 def test_three_year_data():
-    value, flag = calculate_cagr_with_data(
-        [100, 130, 160, 190], 3
-    )
+    _, flag = calculate_cagr_with_data([100, 130, 160, 190], 3)
 
-    assert flag is None    
+    assert flag is None

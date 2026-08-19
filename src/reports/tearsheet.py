@@ -1,7 +1,8 @@
 import sqlite3
-import pandas as pd
-import traceback
 from pathlib import Path
+
+import pandas as pd
+
 
 def fmt(value, decimals=0, prefix="", suffix=""):
 
@@ -13,23 +14,22 @@ def fmt(value, decimals=0, prefix="", suffix=""):
 
     return f"{prefix}{value:.{decimals}f}{suffix}"
 
+
 from reportlab.lib.styles import getSampleStyleSheet
 from reportlab.platypus import (
-    SimpleDocTemplate,
-    Paragraph,
-    Spacer,
     Image,
     PageBreak,
+    Paragraph,
+    SimpleDocTemplate,
+    Spacer,
 )
 
 from src.reports.charts import (
-    revenue_chart,
     profit_chart,
+    revenue_chart,
     roe_roce_chart,
 )
-
 from src.reports.pdf_utils import create_kpi_cards
-
 
 # ----------------------------------------------------
 # Paths
@@ -48,6 +48,7 @@ REPORT_DIR.mkdir(parents=True, exist_ok=True)
 # ----------------------------------------------------
 # Company Loader
 # ----------------------------------------------------
+
 
 # ----------------------------------------------------
 # Load All Company IDs
@@ -127,9 +128,11 @@ def load_all_companies():
 
     return companies["id"].tolist()
 
+
 # ----------------------------------------------------
 # Pros / Cons
 # ----------------------------------------------------
+
 
 def load_pros_cons(company_id):
 
@@ -142,15 +145,9 @@ def load_pros_cons(company_id):
 
     df = df[df.company_id == company_id]
 
-    pros = (
-        df[df["type"] == "Pro"]["text"]
-        .tolist()
-    )
+    pros = df[df["type"] == "Pro"]["text"].tolist()
 
-    cons = (
-        df[df["type"] == "Con"]["text"]
-        .tolist()
-    )
+    cons = df[df["type"] == "Con"]["text"].tolist()
 
     return pros, cons
 
@@ -158,6 +155,7 @@ def load_pros_cons(company_id):
 # ----------------------------------------------------
 # Capital Allocation
 # ----------------------------------------------------
+
 
 def load_capital_allocation(company_id):
 
@@ -175,9 +173,11 @@ def load_capital_allocation(company_id):
 
     return row.iloc[0]["capital_allocation_label"]
 
+
 # ----------------------------------------------------
 # Create Tearsheet
 # ----------------------------------------------------
+
 
 def create_tearsheet(company_id):
 
@@ -206,36 +206,35 @@ def create_tearsheet(company_id):
     # ---------------------------------------------
 
     story.append(
-    Paragraph(
-        f"""
+        Paragraph(
+            f"""
         <font size='22' color='darkblue'>
         <b>{row['company_name']}</b>
         </font>
         """,
-        styles["Title"]
-    )
-)
-
-    story.append(
-        Paragraph(
-            "<font color='grey'>Equity Research Tearsheet</font>",
-            styles["Normal"]
+            styles["Title"],
         )
     )
 
-    story.append(Spacer(1,10))
+    story.append(
+        Paragraph(
+            "<font color='grey'>Equity Research Tearsheet</font>", styles["Normal"]
+        )
+    )
+
+    story.append(Spacer(1, 10))
     # ---------------------------------------------
     # KPI Cards
     # ---------------------------------------------
 
     kpis = {
-    "return_on_equity_pct": fmt(row["return_on_equity_pct"], 2, suffix="%"),
-    "roce_percentage": fmt(row["roce_percentage"], 2, suffix="%"),
-    "debt_to_equity": fmt(row["debt_to_equity"], 2),
-    "free_cash_flow_cr": fmt(row["free_cash_flow_cr"], 0, "₹ ", " Cr"),
-    "sales": fmt(row["sales"], 0, "₹ ", " Cr"),
-    "net_profit": fmt(row["net_profit"], 0, "₹ ", " Cr"),
-}
+        "return_on_equity_pct": fmt(row["return_on_equity_pct"], 2, suffix="%"),
+        "roce_percentage": fmt(row["roce_percentage"], 2, suffix="%"),
+        "debt_to_equity": fmt(row["debt_to_equity"], 2),
+        "free_cash_flow_cr": fmt(row["free_cash_flow_cr"], 0, "₹ ", " Cr"),
+        "sales": fmt(row["sales"], 0, "₹ ", " Cr"),
+        "net_profit": fmt(row["net_profit"], 0, "₹ ", " Cr"),
+    }
 
     story.append(create_kpi_cards(kpis))
     story.append(Spacer(1, 10))
@@ -254,16 +253,9 @@ def create_tearsheet(company_id):
     # Revenue Chart
     # ---------------------------------------------
 
-    story.append(
-        Paragraph(
-            "<b>Revenue Trend</b>",
-            styles["Heading2"]
-        )
-    )
+    story.append(Paragraph("<b>Revenue Trend</b>", styles["Heading2"]))
 
-    story.append(
-        Image(str(revenue), width=360, height=180)
-    )
+    story.append(Image(str(revenue), width=360, height=180))
 
     story.append(Spacer(1, 8))
 
@@ -271,16 +263,9 @@ def create_tearsheet(company_id):
     # Profit Chart
     # ---------------------------------------------
 
-    story.append(
-        Paragraph(
-            "<b>Net Profit Trend</b>",
-            styles["Heading2"]
-        )
-    )
+    story.append(Paragraph("<b>Net Profit Trend</b>", styles["Heading2"]))
 
-    story.append(
-        Image(str(profit), width=360, height=180)
-    )
+    story.append(Image(str(profit), width=360, height=180))
 
     story.append(Spacer(1, 8))
 
@@ -288,16 +273,9 @@ def create_tearsheet(company_id):
     # ROE Chart
     # ---------------------------------------------
 
-    story.append(
-        Paragraph(
-            "<b>ROE vs ROCE</b>",
-            styles["Heading2"]
-        )
-    )
+    story.append(Paragraph("<b>ROE vs ROCE</b>", styles["Heading2"]))
 
-    story.append(
-        Image(str(roe), width=360, height=180)
-    )
+    story.append(Image(str(roe), width=360, height=180))
 
     story.append(PageBreak())
 
@@ -305,12 +283,7 @@ def create_tearsheet(company_id):
     # PAGE 2
     # =============================================
 
-    story.append(
-        Paragraph(
-            "<b>Financial Summary</b>",
-            styles["Heading1"]
-        )
-    )
+    story.append(Paragraph("<b>Financial Summary</b>", styles["Heading1"]))
 
     story.append(Spacer(1, 10))
 
@@ -318,12 +291,7 @@ def create_tearsheet(company_id):
     # Balance Sheet
     # -----------------------------------------
 
-    story.append(
-        Paragraph(
-            "<b>Balance Sheet Snapshot</b>",
-            styles["Heading2"]
-        )
-    )
+    story.append(Paragraph("<b>Balance Sheet Snapshot</b>", styles["Heading2"]))
 
     story.append(
         Paragraph(
@@ -332,22 +300,17 @@ def create_tearsheet(company_id):
             <b>Reserves :</b> {fmt(row["reserves"], 0, "₹ ", " Cr")}<br/>
             <b>Borrowings :</b> {fmt(row["borrowings"], 0, "₹ ", " Cr")}
             """,
-            styles["BodyText"]
+            styles["BodyText"],
         )
     )
 
-    story.append(Spacer(1,8))
+    story.append(Spacer(1, 8))
 
     # -----------------------------------------
     # Cash Flow
     # -----------------------------------------
 
-    story.append(
-        Paragraph(
-            "<b>Cash Flow Snapshot</b>",
-            styles["Heading2"]
-        )
-    )
+    story.append(Paragraph("<b>Cash Flow Snapshot</b>", styles["Heading2"]))
 
     story.append(
         Paragraph(
@@ -356,115 +319,82 @@ def create_tearsheet(company_id):
             <b>Investing Cash Flow :</b> {fmt(row["investing_activity"], 0, "₹ ", " Cr")}<br/>
             <b>Financing Cash Flow :</b> {fmt(row["financing_activity"], 0, "₹ ", " Cr")}
             """,
-            styles["BodyText"]
+            styles["BodyText"],
         )
     )
 
-    story.append(Spacer(1,8))
+    story.append(Spacer(1, 8))
 
     # -----------------------------------------
     # Capital Allocation
     # -----------------------------------------
 
-    story.append(
-        Paragraph(
-            "<b>Capital Allocation Pattern</b>",
-            styles["Heading2"]
-        )
-    )
+    story.append(Paragraph("<b>Capital Allocation Pattern</b>", styles["Heading2"]))
 
     story.append(
         Paragraph(
-            f"<font color='darkgreen'><b>{capital_label}</b></font>",
-            styles["BodyText"]
+            f"<font color='darkgreen'><b>{capital_label}</b></font>", styles["BodyText"]
         )
     )
 
-    story.append(Spacer(1,10))
+    story.append(Spacer(1, 10))
 
     # -----------------------------------------
     # Pros
     # -----------------------------------------
 
-    story.append(
-        Paragraph(
-            "<b>Pros</b>",
-            styles["Heading2"]
-        )
-    )
+    story.append(Paragraph("<b>Pros</b>", styles["Heading2"]))
 
     if len(pros) == 0:
 
-        story.append(
-            Paragraph(
-                "• No major strengths identified.",
-                styles["BodyText"]
-            )
-        )
+        story.append(Paragraph("• No major strengths identified.", styles["BodyText"]))
 
     else:
 
         for p in pros:
 
-            story.append(
-                Paragraph(
-                    f"✓ {p}",
-                    styles["BodyText"]
-                )
-            )
+            story.append(Paragraph(f"✓ {p}", styles["BodyText"]))
 
-    story.append(Spacer(1,15))
+    story.append(Spacer(1, 15))
 
     # -----------------------------------------
     # Cons
     # -----------------------------------------
 
-    story.append(
-        Paragraph(
-            "<b>Cons</b>",
-            styles["Heading2"]
-        )
-    )
+    story.append(Paragraph("<b>Cons</b>", styles["Heading2"]))
 
     if len(cons) == 0:
 
-        story.append(
-            Paragraph(
-                "• No major weaknesses identified.",
-                styles["BodyText"]
-            )
-        )
+        story.append(Paragraph("• No major weaknesses identified.", styles["BodyText"]))
 
     else:
 
         for c in cons:
 
-            story.append(
-                Paragraph(
-                    f"⚠ {c}",
-                    styles["BodyText"]
-                )
-            )
+            story.append(Paragraph(f"⚠ {c}", styles["BodyText"]))
 
-    story.append(Spacer(1,20))    
+    story.append(Spacer(1, 20))
 
     # =============================================
     # Build PDF
     # =============================================
-    story.append(Spacer(1,12))
+    story.append(Spacer(1, 12))
 
     story.append(
         Paragraph(
             "<font size='8' color='grey'>Generated by N100 Financial Intelligence Platform</font>",
-            styles["Normal"]
+            styles["Normal"],
+        )
     )
-)
     doc.build(story)
 
     return pdf_path
+
+
 # ----------------------------------------------------
 # Main
 # ----------------------------------------------------
+
 
 def main():
 
@@ -492,16 +422,14 @@ def main():
 
             print("✓")
 
+        except Exception as e:  # noqa: BLE001
 
+            failed += 1
+            print("✗")
 
-        except Exception as e:
-
-           failed += 1
-           print("✗")
-
-           print(f"\n❌ Failed: {company}")
-           print(f"Error Type : {type(e).__name__}")
-           print(f"Error      : {e}")
+            print(f"\n❌ Failed: {company}")
+            print(f"Error Type : {type(e).__name__}")
+            print(f"Error      : {e}")
 
     print("\n====================================")
     print("Generation Completed")
@@ -513,4 +441,4 @@ def main():
 
 if __name__ == "__main__":
 
-    main()    
+    main()

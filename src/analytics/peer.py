@@ -1,4 +1,5 @@
 import sqlite3
+
 import pandas as pd
 
 DB_PATH = "nifty100.db"
@@ -43,9 +44,12 @@ def load_peer_dataset():
     conn.close()
 
     return df
+
+
 def percentile_rank(series):
 
     return series.rank(pct=True) * 100
+
 
 def compute_peer_percentiles(df):
 
@@ -66,18 +70,15 @@ def compute_peer_percentiles(df):
 
         if metric == "debt_to_equity":
 
-            result[f"{metric}_percentile"] = (
-                100
-                - result.groupby("peer_group_name")[metric]
-                .transform(percentile_rank)
-            )
+            result[f"{metric}_percentile"] = 100 - result.groupby("peer_group_name")[
+                metric
+            ].transform(percentile_rank)
 
         else:
 
-            result[f"{metric}_percentile"] = (
-                result.groupby("peer_group_name")[metric]
-                .transform(percentile_rank)
-            )
+            result[f"{metric}_percentile"] = result.groupby("peer_group_name")[
+                metric
+            ].transform(percentile_rank)
 
     return result
 
@@ -86,16 +87,12 @@ def save_peer_percentiles(df):
 
     conn = sqlite3.connect(DB_PATH)
 
-    df.to_sql(
-        "peer_percentiles",
-        conn,
-        if_exists="replace",
-        index=False
-    )
+    df.to_sql("peer_percentiles", conn, if_exists="replace", index=False)
 
     conn.close()
 
     print("peer_percentiles table created successfully.")
+
 
 if __name__ == "__main__":
 

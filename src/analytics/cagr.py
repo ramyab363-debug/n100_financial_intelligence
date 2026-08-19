@@ -30,6 +30,7 @@ def calculate_cagr(start, end, years):
 
     return None, "INSUFFICIENT"
 
+
 def calculate_cagr_with_data(values, years):
     """
     values = oldest -> newest

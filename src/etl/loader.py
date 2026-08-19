@@ -1,7 +1,8 @@
 import os
+
 import pandas as pd
 
-from .normalizer import normalize_year, normalize_ticker
+from .normalizer import normalize_ticker, normalize_year
 from .validator import DataValidator
 
 RAW_PATH = "Data/raw"
@@ -15,7 +16,7 @@ SPECIAL_FILES = [
     "cashflow.xlsx",
     "documents.xlsx",
     "profitandloss.xlsx",
-    "prosandcons.xlsx"
+    "prosandcons.xlsx",
 ]
 
 
@@ -34,12 +35,7 @@ def load_excel_file(filename):
 
 
 def clean_dataframe(df):
-    df.columns = (
-        df.columns
-        .str.lower()
-        .str.strip()
-        .str.replace(" ", "_")
-    )
+    df.columns = df.columns.str.lower().str.strip().str.replace(" ", "_")
 
     return df
 
@@ -61,29 +57,22 @@ def validate_dataframe(df, filename):
 
     # DQ-01
     if "id" in df.columns:
-        results.append(
-            DataValidator.check_primary_key(df, "id", filename)
-        )
+        results.append(DataValidator.check_primary_key(df, "id", filename))
 
     # DQ-02
-    results.append(
-        DataValidator.check_company_year(df, filename)
-    )
+    results.append(DataValidator.check_company_year(df, filename))
 
     # Missing values
-    results.append(
-        DataValidator.check_missing(df, filename)
-    )
+    results.append(DataValidator.check_missing(df, filename))
 
     # Duplicate rows
-    results.append(
-        DataValidator.check_duplicate_rows(df, filename)
-    )
+    results.append(DataValidator.check_duplicate_rows(df, filename))
 
-    failures = pd.concat(
-        [r for r in results if not r.empty],
-        ignore_index=True
-    ) if any(not r.empty for r in results) else pd.DataFrame()
+    failures = (
+        pd.concat([r for r in results if not r.empty], ignore_index=True)
+        if any(not r.empty for r in results)
+        else pd.DataFrame()
+    )
 
     return failures
 
@@ -92,19 +81,13 @@ if __name__ == "__main__":
 
     os.makedirs(OUTPUT_PATH, exist_ok=True)
 
-    validation_file = os.path.join(
-        OUTPUT_PATH,
-        "validation_failures.csv"
-    )
+    validation_file = os.path.join(OUTPUT_PATH, "validation_failures.csv")
 
     # Remove old validation file
     if os.path.exists(validation_file):
         os.remove(validation_file)
 
-    excel_files = [
-        f for f in os.listdir(RAW_PATH)
-        if f.endswith(".xlsx")
-    ]
+    excel_files = [f for f in os.listdir(RAW_PATH) if f.endswith(".xlsx")]
 
     print(f"\nTotal Excel files: {len(excel_files)}")
 
@@ -127,7 +110,7 @@ if __name__ == "__main__":
                 validation_file,
                 mode="a",
                 index=False,
-                header=not os.path.exists(validation_file)
+                header=not os.path.exists(validation_file),
             )
 
     print("\n🎉 Validation Completed!")

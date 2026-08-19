@@ -2,20 +2,18 @@ import sqlite3
 from pathlib import Path
 
 import pandas as pd
-
 from reportlab.lib import colors
-from reportlab.lib.pagesizes import A4
-from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
 from reportlab.lib.enums import TA_CENTER
+from reportlab.lib.pagesizes import A4
+from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
 from reportlab.platypus import (
-    SimpleDocTemplate,
+    PageBreak,
     Paragraph,
+    SimpleDocTemplate,
     Spacer,
     Table,
     TableStyle,
-    PageBreak,
 )
-
 
 # ============================================================
 # PATHS
@@ -34,6 +32,7 @@ PDF_PATH = OUTPUT_DIR / "portfolio_summary.pdf"
 # ============================================================
 # HELPERS
 # ============================================================
+
 
 def fmt(value, suffix="", decimals=2):
 
@@ -88,6 +87,7 @@ def trend_arrow(current, previous):
 # LOAD COMPANY MASTER
 # ============================================================
 
+
 def load_companies():
 
     conn = sqlite3.connect(DB_PATH)
@@ -114,11 +114,7 @@ def load_companies():
     conn.close()
 
     # Remove duplicate sector records if any
-    df = (
-        df
-        .drop_duplicates(subset="company_id")
-        .reset_index(drop=True)
-    )
+    df = df.drop_duplicates(subset="company_id").reset_index(drop=True)
 
     return df
 
@@ -126,6 +122,7 @@ def load_companies():
 # ============================================================
 # LOAD LATEST FINANCIAL DATA
 # ============================================================
+
 
 def load_financial_data():
 
@@ -145,10 +142,7 @@ def load_financial_data():
     FROM financial_ratios
     """
 
-    ratios = pd.read_sql(
-        ratio_query,
-        conn
-    )
+    ratios = pd.read_sql(ratio_query, conn)
 
     # --------------------------------------------------------
     # Profit & Loss
@@ -163,10 +157,7 @@ def load_financial_data():
     FROM profitandloss
     """
 
-    pnl = pd.read_sql(
-        pnl_query,
-        conn
-    )
+    pnl = pd.read_sql(pnl_query, conn)
 
     conn.close()
 
@@ -176,51 +167,27 @@ def load_financial_data():
 
     if not ratios.empty:
 
-        ratios = ratios.sort_values(
-            ["company_id", "year"]
-        )
+        ratios = ratios.sort_values(["company_id", "year"])
 
-        latest_ratios = (
-            ratios
-            .drop_duplicates(
-                subset="company_id",
-                keep="last"
-            )
-        )
+        latest_ratios = ratios.drop_duplicates(subset="company_id", keep="last")
 
         # Previous ratio for trend
         ratio_sorted = ratios.copy()
 
-        ratio_sorted["previous_roe"] = (
-            ratio_sorted
-            .groupby("company_id")[
-                "return_on_equity_pct"
-            ]
-            .shift(1)
-        )
+        ratio_sorted["previous_roe"] = ratio_sorted.groupby("company_id")[
+            "return_on_equity_pct"
+        ].shift(1)
 
-        ratio_sorted["previous_de"] = (
-            ratio_sorted
-            .groupby("company_id")[
-                "debt_to_equity"
-            ]
-            .shift(1)
-        )
+        ratio_sorted["previous_de"] = ratio_sorted.groupby("company_id")[
+            "debt_to_equity"
+        ].shift(1)
 
-        ratio_sorted["previous_fcf"] = (
-            ratio_sorted
-            .groupby("company_id")[
-                "free_cash_flow_cr"
-            ]
-            .shift(1)
-        )
+        ratio_sorted["previous_fcf"] = ratio_sorted.groupby("company_id")[
+            "free_cash_flow_cr"
+        ].shift(1)
 
-        latest_ratio_trends = (
-            ratio_sorted
-            .drop_duplicates(
-                subset="company_id",
-                keep="last"
-            )
+        latest_ratio_trends = ratio_sorted.drop_duplicates(
+            subset="company_id", keep="last"
         )
 
     else:
@@ -235,44 +202,22 @@ def load_financial_data():
 
     if not pnl.empty:
 
-        pnl = pnl.sort_values(
-            ["company_id", "year"]
-        )
+        pnl = pnl.sort_values(["company_id", "year"])
 
-        latest_pnl = (
-            pnl
-            .drop_duplicates(
-                subset="company_id",
-                keep="last"
-            )
-        )
+        latest_pnl = pnl.drop_duplicates(subset="company_id", keep="last")
 
         # Previous P&L values
         pnl_sorted = pnl.copy()
 
-        pnl_sorted["previous_sales"] = (
-            pnl_sorted
-            .groupby("company_id")[
-                "sales"
-            ]
-            .shift(1)
+        pnl_sorted["previous_sales"] = pnl_sorted.groupby("company_id")["sales"].shift(
+            1
         )
 
-        pnl_sorted["previous_net_profit"] = (
-            pnl_sorted
-            .groupby("company_id")[
-                "net_profit"
-            ]
-            .shift(1)
-        )
+        pnl_sorted["previous_net_profit"] = pnl_sorted.groupby("company_id")[
+            "net_profit"
+        ].shift(1)
 
-        latest_pnl_trends = (
-            pnl_sorted
-            .drop_duplicates(
-                subset="company_id",
-                keep="last"
-            )
-        )
+        latest_pnl_trends = pnl_sorted.drop_duplicates(subset="company_id", keep="last")
 
     else:
 
@@ -291,6 +236,7 @@ def load_financial_data():
 # ============================================================
 # LOAD CAPITAL ALLOCATION
 # ============================================================
+
 
 def load_capital_allocation():
 
@@ -313,24 +259,14 @@ def load_capital_allocation():
             "capital_allocation_label",
         ]
 
-        available = [
-            col for col in required
-            if col in df.columns
-        ]
+        available = [col for col in required if col in df.columns]
 
         if len(available) < 2:
-            return pd.DataFrame(
-                columns=required
-            )
+            return pd.DataFrame(columns=required)
 
-        return (
-            df[required]
-            .drop_duplicates(
-                subset="company_id"
-            )
-        )
+        return df[required].drop_duplicates(subset="company_id")
 
-    except Exception:
+    except (KeyError, TypeError, ValueError):
 
         return pd.DataFrame(
             columns=[
@@ -343,6 +279,7 @@ def load_capital_allocation():
 # ============================================================
 # BUILD MASTER DATASET
 # ============================================================
+
 
 def build_dataset():
 
@@ -433,11 +370,7 @@ def build_dataset():
     # Sort alphabetically by ticker
     # --------------------------------------------------------
 
-    df = (
-        df
-        .sort_values("company_id")
-        .reset_index(drop=True)
-    )
+    df = df.sort_values("company_id").reset_index(drop=True)
 
     return df
 
@@ -445,6 +378,7 @@ def build_dataset():
 # ============================================================
 # PDF STYLES
 # ============================================================
+
 
 def get_styles():
 
@@ -501,34 +435,20 @@ def get_styles():
 # KPI TABLE
 # ============================================================
 
+
 def create_kpi_table(row):
 
-    roe_arrow = trend_arrow(
-        row["return_on_equity_pct"],
-        row["previous_roe"]
-    )
+    roe_arrow = trend_arrow(row["return_on_equity_pct"], row["previous_roe"])
 
     roce = row["roce_percentage"]
 
-    de_arrow = trend_arrow(
-        row["debt_to_equity"],
-        row["previous_de"]
-    )
+    de_arrow = trend_arrow(row["debt_to_equity"], row["previous_de"])
 
-    sales_arrow = trend_arrow(
-        row["sales"],
-        row["previous_sales"]
-    )
+    sales_arrow = trend_arrow(row["sales"], row["previous_sales"])
 
-    profit_arrow = trend_arrow(
-        row["net_profit"],
-        row["previous_net_profit"]
-    )
+    profit_arrow = trend_arrow(row["net_profit"], row["previous_net_profit"])
 
-    fcf_arrow = trend_arrow(
-        row["free_cash_flow_cr"],
-        row["previous_fcf"]
-    )
+    fcf_arrow = trend_arrow(row["free_cash_flow_cr"], row["previous_fcf"])
 
     data = [
         [
@@ -537,21 +457,9 @@ def create_kpi_table(row):
             "Debt / Equity",
         ],
         [
-            fmt(
-                row["return_on_equity_pct"],
-                "%"
-            )
-            + f" {roe_arrow}",
-
-            fmt(
-                roce,
-                "%"
-            ),
-
-            fmt(
-                row["debt_to_equity"]
-            )
-            + f" {de_arrow}",
+            fmt(row["return_on_equity_pct"], "%") + f" {roe_arrow}",
+            fmt(roce, "%"),
+            fmt(row["debt_to_equity"]) + f" {de_arrow}",
         ],
         [
             "Sales",
@@ -559,14 +467,9 @@ def create_kpi_table(row):
             "Free Cash Flow",
         ],
         [
-            fmt_cr(row["sales"])
-            + f" {sales_arrow}",
-
-            fmt_cr(row["net_profit"])
-            + f" {profit_arrow}",
-
-            fmt_cr(row["free_cash_flow_cr"])
-            + f" {fcf_arrow}",
+            fmt_cr(row["sales"]) + f" {sales_arrow}",
+            fmt_cr(row["net_profit"]) + f" {profit_arrow}",
+            fmt_cr(row["free_cash_flow_cr"]) + f" {fcf_arrow}",
         ],
     ]
 
@@ -595,7 +498,6 @@ def create_kpi_table(row):
                     (-1, 0),
                     colors.white,
                 ),
-
                 # Second KPI header
                 (
                     "BACKGROUND",
@@ -609,28 +511,24 @@ def create_kpi_table(row):
                     (-1, 2),
                     colors.white,
                 ),
-
                 (
                     "FONTNAME",
                     (0, 0),
                     (-1, -1),
                     "Helvetica-Bold",
                 ),
-
                 (
                     "ALIGN",
                     (0, 0),
                     (-1, -1),
                     "CENTER",
                 ),
-
                 (
                     "VALIGN",
                     (0, 0),
                     (-1, -1),
                     "MIDDLE",
                 ),
-
                 (
                     "GRID",
                     (0, 0),
@@ -638,35 +536,30 @@ def create_kpi_table(row):
                     0.5,
                     colors.grey,
                 ),
-
                 (
                     "BACKGROUND",
                     (0, 1),
                     (-1, 1),
                     colors.HexColor("#F1F5F9"),
                 ),
-
                 (
                     "BACKGROUND",
                     (0, 3),
                     (-1, 3),
                     colors.HexColor("#F1F5F9"),
                 ),
-
                 (
                     "FONTSIZE",
                     (0, 0),
                     (-1, -1),
                     10,
                 ),
-
                 (
                     "TOPPADDING",
                     (0, 0),
                     (-1, -1),
                     10,
                 ),
-
                 (
                     "BOTTOMPADDING",
                     (0, 0),
@@ -684,6 +577,7 @@ def create_kpi_table(row):
 # COMPANY PAGE
 # ============================================================
 
+
 def create_company_page(story, row, styles):
 
     ticker = row["company_id"]
@@ -694,11 +588,7 @@ def create_company_page(story, row, styles):
         else str(row["company_name"]).replace("\n", " ")
     )
 
-    sector = (
-        "N/A"
-        if pd.isna(row["broad_sector"])
-        else str(row["broad_sector"])
-    )
+    sector = "N/A" if pd.isna(row["broad_sector"]) else str(row["broad_sector"])
 
     market_cap = (
         "N/A"
@@ -751,9 +641,7 @@ def create_company_page(story, row, styles):
         )
     )
 
-    story.append(
-        create_kpi_table(row)
-    )
+    story.append(create_kpi_table(row))
 
     story.append(Spacer(1, 25))
 
@@ -868,8 +756,7 @@ def create_company_page(story, row, styles):
 
     story.append(
         Paragraph(
-            "N100 Financial Intelligence Platform — "
-            "Portfolio Summary",
+            "N100 Financial Intelligence Platform — " "Portfolio Summary",
             styles["Small"],
         )
     )
@@ -878,6 +765,7 @@ def create_company_page(story, row, styles):
 # ============================================================
 # GENERATE PDF
 # ============================================================
+
 
 def generate_portfolio_summary():
 
@@ -892,9 +780,7 @@ def generate_portfolio_summary():
         print("No company data found.")
         return
 
-    print(
-        f"Companies found : {df['company_id'].nunique()}"
-    )
+    print(f"Companies found : {df['company_id'].nunique()}")
 
     styles = get_styles()
 
@@ -934,8 +820,7 @@ def generate_portfolio_summary():
 
     story.append(
         Paragraph(
-            f"<b>Total Companies:</b> "
-            f"{df['company_id'].nunique()}",
+            f"<b>Total Companies:</b> " f"{df['company_id'].nunique()}",
             styles["BodyText"],
         )
     )
@@ -956,15 +841,9 @@ def generate_portfolio_summary():
     # One Page Per Company
     # --------------------------------------------------------
 
-    for index, (_, row) in enumerate(
-        df.iterrows(),
-        start=1
-    ):
+    for index, (_, row) in enumerate(df.iterrows(), start=1):
 
-        print(
-            f"[{index}/{len(df)}] "
-            f"{row['company_id']}"
-        )
+        print(f"[{index}/{len(df)}] " f"{row['company_id']}")
 
         create_company_page(
             story,
@@ -992,6 +871,7 @@ def generate_portfolio_summary():
 # ============================================================
 # MAIN
 # ============================================================
+
 
 def main():
     generate_portfolio_summary()

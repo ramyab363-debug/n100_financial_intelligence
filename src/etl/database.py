@@ -1,6 +1,7 @@
-import sqlite3
-import pandas as pd
 import os
+import sqlite3
+
+import pandas as pd
 
 RAW_PATH = "Data/raw"
 DB_PATH = "nifty100.db"
@@ -12,15 +13,12 @@ SPECIAL_FILES = [
     "cashflow.xlsx",
     "documents.xlsx",
     "profitandloss.xlsx",
-    "prosandcons.xlsx"
+    "prosandcons.xlsx",
 ]
 
 conn = sqlite3.connect(DB_PATH)
 
-excel_files = [
-    f for f in os.listdir(RAW_PATH)
-    if f.endswith(".xlsx")
-]
+excel_files = [f for f in os.listdir(RAW_PATH) if f.endswith(".xlsx")]
 
 for file in excel_files:
 
@@ -31,21 +29,11 @@ for file in excel_files:
     else:
         df = pd.read_excel(path)
 
-    df.columns = (
-        df.columns
-        .str.lower()
-        .str.strip()
-        .str.replace(" ", "_")
-    )
+    df.columns = df.columns.str.lower().str.strip().str.replace(" ", "_")
 
     table_name = os.path.splitext(file)[0]
 
-    df.to_sql(
-        table_name,
-        conn,
-        if_exists="replace",
-        index=False
-    )
+    df.to_sql(table_name, conn, if_exists="replace", index=False)
 
     print(f"✅ Loaded {table_name}")
 

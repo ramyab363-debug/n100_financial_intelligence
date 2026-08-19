@@ -1,8 +1,9 @@
 import os
 import sqlite3
-import pandas as pd
+
 import matplotlib.pyplot as plt
 import numpy as np
+import pandas as pd
 
 DB_PATH = "nifty100.db"
 
@@ -57,8 +58,7 @@ def create_radar_chart(company, peer_avg):
     company_values += company_values[:1]
     peer_values += peer_values[:1]
     angles += angles[:1]
-
-    fig, ax = plt.subplots(figsize=(8, 8), subplot_kw=dict(polar=True))
+    _, ax = plt.subplots(figsize=(8, 8), subplot_kw={"polar": True})
 
     ax.plot(
         angles,
@@ -91,15 +91,15 @@ def create_radar_chart(company, peer_avg):
     os.makedirs("reports/radar_charts", exist_ok=True)
 
     filename = (
-    str(company["company_name"])
-    .strip()
-    .replace("\n", "")
-    .replace("\r", "")
-    .replace("/", "_")
-    .replace("\\", "_")
-    .replace(" ", "_")
-    + "_radar.png"
-)
+        str(company["company_name"])
+        .strip()
+        .replace("\n", "")
+        .replace("\r", "")
+        .replace("/", "_")
+        .replace("\\", "_")
+        .replace(" ", "_")
+        + "_radar.png"
+    )
 
     plt.savefig(
         f"reports/radar_charts/{filename}",
@@ -117,11 +117,11 @@ if __name__ == "__main__":
     df = load_data()
 
     df = (
-    df.sort_values("year")
-      .groupby("company_id", as_index=False)
-      .tail(1)
-      .reset_index(drop=True)
-)
+        df.sort_values("year")
+        .groupby("company_id", as_index=False)
+        .tail(1)
+        .reset_index(drop=True)
+    )
 
     peer_df = df[df["peer_group_name"] != "No Peer Group"]
 
